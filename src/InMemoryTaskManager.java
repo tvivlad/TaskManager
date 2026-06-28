@@ -3,15 +3,15 @@ import java.util.HashMap;
 import java.util.List;
 
 public class InMemoryTaskManager implements TaskManager{
-    HashMap<Integer, Task> tasks = new HashMap<>();
-    HashMap <Integer, Epic> epics = new HashMap<>();
-    HashMap <Integer, Subtask> subTasks = new HashMap<>();
+   HashMap<Integer, Task> tasks = new HashMap<>();
+   HashMap <Integer, Epic> epics = new HashMap<>();
+   HashMap <Integer, Subtask> subTasks = new HashMap<>();
 
     int taskCount;
 //    int epicCount;
 //    int subTasksCount;
 
-    private final HistoryManager historyManager;
+    HistoryManager historyManager;
 
     public InMemoryTaskManager(HistoryManager historyManager) {
         taskCount = 0;
@@ -95,19 +95,27 @@ public class InMemoryTaskManager implements TaskManager{
     @Override
     public Task getTaskById(int id){
         Task task = this.tasks.get(id);
-        this.historyManager.add(task);
+        if (task !=null){
+            this.historyManager.add(task);
+        }
         return task;
     }
     @Override
     public Epic getEpicById(int id){
         Epic epic = this.epics.get(id);
-        this.historyManager.add(epic);
+        if(epic != null){
+            this.historyManager.add(epic);
+        }
+
         return epic;
     }
     @Override
     public Subtask getSubTaskById(int id){
         Subtask subtask = this.subTasks.get(id);
-        this.historyManager.add(subtask);
+        if(subtask != null){
+            this.historyManager.add(subtask);
+        }
+
         return subtask;
     }
     @Override

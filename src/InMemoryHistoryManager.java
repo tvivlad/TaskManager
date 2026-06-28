@@ -26,7 +26,7 @@ public class InMemoryHistoryManager implements HistoryManager {
 
     @Override
     public void add(Task task) {
-        System.out.println(task.id + " --- " + task.name + " Количество элементов с уникальным id : "+getSize());
+        //System.out.println(task.id + " --- " + task.name + " Количество элементов с уникальным id : "+getSize());
 
         if (historyIndexes.containsKey(task.getId())){
             removeNode(historyIndexes.get(task.getId()));
@@ -35,7 +35,7 @@ public class InMemoryHistoryManager implements HistoryManager {
             linkLast(task);
         }else{
             if (getSize()==10){ // Если элементов 10, то удаляется первый из списка (Головной) элемент
-                System.out.println("Достигнуто количество просмотров 10 элементов удаляем элемент " + head.task.id );
+               // System.out.println("Достигнуто количество просмотров 10 элементов удаляем элемент " + head.task.id );
                 historyIndexes.remove(head.task.getId());
                 removeNode(head);
                 size--;
@@ -87,11 +87,11 @@ public class InMemoryHistoryManager implements HistoryManager {
         return tasks;
     }
 
-
-
     @Override
     public List<Task> getHistory() {
         return this.getTasks();
     }
+
+
 
 }

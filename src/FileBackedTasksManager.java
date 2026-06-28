@@ -1,0 +1,202 @@
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+
+public class FileBackedTasksManager extends InMemoryTaskManager implements TaskManager{
+    String fileName;
+    public FileBackedTasksManager(String fileName) {
+        super(new InMemoryHistoryManager());
+        this.fileName = fileName;
+    }
+    public String toString(Task task){
+        TaskTypes taskType =TaskTypes.TASK;;
+        String epicId = "";
+        if (task instanceof Epic) {
+            taskType = TaskTypes.EPIC;
+        }
+        if (task instanceof Subtask) {
+            taskType = TaskTypes.SUBTASK;
+            epicId = Integer.toString(((Subtask) task).epicId);
+        }
+        return task.getId()+","+taskType.name()+","+task.name+","+task.getStatus()+","+task.getDescription()+","+epicId;
+    }
+    public Task fromString(String value){
+        String [] values = value.split(",");
+        TaskTypes taskType = TaskTypes.valueOf(values[1]);
+        Task task ;
+
+        if (taskType == TaskTypes.TASK) {
+            task = new Task(values[2],values[4],Status.valueOf(values[3]));
+            task.setId(Integer.parseInt(values[0]));
+            return task;
+        }
+        else if (taskType == TaskTypes.EPIC) {
+            task = new Epic(values[2],values[4],Status.valueOf(values[3]));
+            task.setId(Integer.parseInt(values[0]));
+            return task;
+        }
+        else if (taskType == TaskTypes.SUBTASK) {
+            task = new Subtask(values[2],values[4],Status.valueOf(values[3]),Integer.parseInt(values[5]));
+            task.setId(Integer.parseInt(values[0]));
+            return task;
+        }else{
+            throw new IllegalArgumentException("Неизвестный тип задачи:" + taskType);
+        }
+
+    }
+
+    static String toString(HistoryManager manager){
+        StringBuilder s = new StringBuilder();
+        for (Task task :manager.getHistory()){
+            s.append(task.getId()).append(",");
+        }
+        // удаляем последнюю лишнюю запятую
+        if (s.length()>0){
+            s.deleteCharAt(s.length()-1);
+        }
+
+        return s.toString();
+    }
+
+    static List<Integer> fromStringHistory(String value){
+        List <Integer> history = new ArrayList<>();
+        for (String id:value.split(",") ){
+            history.add(Integer.parseInt(id));
+        }
+        return history;
+    }
+
+    void save() {
+        System.out.println("filename : "+ this.fileName);
+        try(BufferedWriter writer = Files.newBufferedWriter(Paths.get(this.fileName))) {
+            for (Task task : this.tasks.values()) {
+                writer.write(toString(task));
+                writer.newLine();
+            }
+            for (Epic epic : this.epics.values()) {
+                writer.write(toString(epic));
+                writer.newLine();
+            }
+            for (Subtask subtask : this.subTasks.values()) {
+                writer.write(toString(subtask));
+                writer.newLine();
+            }
+
+            writer.newLine();
+
+            writer.write(toString(historyManager));
+        }catch (IOException e){
+            System.err.println(e.getMessage());
+        }
+
+    }
+
+    static FileBackedTasksManager loadFromFile(String fileName){
+        FileBackedTasksManager  manager = new FileBackedTasksManager(fileName);
+        try {
+            List <String> lines = Files.readAllLines(Paths.get(fileName));
+            boolean historyStarted = false;
+            for (String line: lines){
+                if (line.isEmpty()){
+                    historyStarted = true;
+                    continue;
+                }
+
+                if (!historyStarted){
+                    Task task  = manager.fromString(line);
+                    if (task!=null){
+                        if (task instanceof Epic){
+                            manager.epics.put(task.getId(),(Epic)task);
+                        }else if (task instanceof Subtask){
+                            manager.subTasks.put(task.getId(),(Subtask)task);
+                        }else {
+                            manager.tasks.put(task.getId(),task);
+                        }
+                    }
+
+
+                    manager.taskCount++;
+                }else{
+                    String [] historyList = line.split(",");
+                    for (String id: historyList) {
+                        int taskId = Integer.parseInt(id);
+                        System.out.println("История task id : "+ taskId);
+                        Task task = manager.getTaskById(taskId);
+                        if (task == null) task = manager.getEpicById(taskId);
+                        if (task == null) task = manager.getSubTaskById(taskId);
+
+
+                    }
+                }
+
+            }
+        }catch (IOException e){
+            System.err.println(e.getMessage());
+        }
+        return manager;
+    }
+
+
+    public static void main(String[] args) {
+        FileBackedTasksManager taskManager = (FileBackedTasksManager) Managers.getDefault();
+
+        taskManager.createNewTask(new Task("first", "the first task of this manager", Status.NEW));
+        taskManager.createNewTask(new Task("second", "the second task of this manager", Status.NEW));
+        taskManager.createNewTask(new Task("third", "the third task of this manager", Status.NEW));
+        taskManager.createNewTask(new Task("four", "the fourth task of this manager", Status.NEW));
+        taskManager.createNewEpic(new Epic("first Epic", "the first epic of this manager", Status.NEW));
+        taskManager.createNewEpic(new Epic("second Epic", "the second epic of this manager", Status.NEW));
+        taskManager.createNewEpic(new Epic("third Epic", "the third epic of this manager", Status.NEW));
+        taskManager.createNewSubTask(new Subtask("first subtask", "first subtask description for first epic!", Status.NEW, 5));
+        taskManager.createNewSubTask(new Subtask("second subtask", "second subtask description for first epic!", Status.NEW, 5));
+        taskManager.createNewSubTask(new Subtask("first task for second", "second subtask description for second epic!", Status.NEW, 6));
+        taskManager.createNewSubTask(new Subtask("second subtask for second", "second subtask description for second epic!", Status.NEW, 6));
+        taskManager.createNewTask(new Task("twelve", "the twelve task of this manager", Status.NEW));
+        taskManager.createNewTask(new Task("thirteen", "the thirteen task of this manager", Status.NEW));
+        taskManager.createNewTask(new Task("fourteen", "the third task of this manager", Status.NEW));
+
+        taskManager.updateSubTask(1, new Subtask("first subtask", "first subtask description for first epic!",Status.IN_PROGRESS, 5));
+        taskManager.updateSubTask(1, new Subtask("first subtask", "first subtask description for first epic!",Status.NEW, 5));
+        taskManager.updateSubTask(1, new Subtask("first subtask", "first subtask description for first epic!",Status.DONE, 5));
+        taskManager.updateSubTask(2, new Subtask("second subtask", "second subtask description for first epic!",Status.DONE, 5));
+
+        taskManager.getTaskById(1);
+        taskManager.getEpicById(5);
+        taskManager.getTaskById(2);
+        taskManager.getTaskById(3);
+        taskManager.getEpicById(6);
+        taskManager.getTaskById(1);
+        taskManager.getTaskById(3);
+        taskManager.getEpicById(5);
+        taskManager.getTaskById(1);
+        taskManager.getTaskById(3);
+        taskManager.getEpicById(5);
+        taskManager.getSubTaskById(8);
+        taskManager.getSubTaskById(9);
+        taskManager.getSubTaskById(10);
+        taskManager.getSubTaskById(11);
+        taskManager.getTaskById(12);
+        taskManager.getTaskById(13);
+        taskManager.getTaskById(14);
+        System.out.println("История просмотров:");
+        for (Task task: taskManager.getHistory()){
+            System.out.println(task.id+ " : " +task.name);
+        }
+
+        taskManager.save();
+
+        System.out.println("Загруженные задачи!");
+        FileBackedTasksManager loadedManager = FileBackedTasksManager.loadFromFile("data.csv");
+        System.out.println("Загруженная история : " + FileBackedTasksManager.toString(loadedManager.historyManager));
+    }
+
+
+
+}
+
+//Non-static method 'fromString(java.lang.String)' cannot be referenced from a static context

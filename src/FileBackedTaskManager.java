@@ -1,15 +1,13 @@
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
-public class FileBackedTasksManager extends InMemoryTaskManager implements TaskManager{
+public class FileBackedTaskManager extends InMemoryTaskManager implements TaskManager{
     String fileName;
-    public FileBackedTasksManager(String fileName) {
+    public FileBackedTaskManager(String fileName) {
         super(new InMemoryHistoryManager());
         this.fileName = fileName;
     }
@@ -72,7 +70,6 @@ public class FileBackedTasksManager extends InMemoryTaskManager implements TaskM
     }
 
     void save() {
-        System.out.println("filename : "+ this.fileName);
         try(BufferedWriter writer = Files.newBufferedWriter(Paths.get(this.fileName))) {
             for (Task task : this.tasks.values()) {
                 writer.write(toString(task));
@@ -88,16 +85,20 @@ public class FileBackedTasksManager extends InMemoryTaskManager implements TaskM
             }
 
             writer.newLine();
+            if (historyManager instanceof InMemoryHistoryManager){
+                if(((InMemoryHistoryManager) historyManager).getSize()!=0){
+                    writer.write(toString(historyManager));
+                }
+            }
 
-            writer.write(toString(historyManager));
         }catch (IOException e){
             System.err.println(e.getMessage());
         }
 
     }
 
-    static FileBackedTasksManager loadFromFile(String fileName){
-        FileBackedTasksManager  manager = new FileBackedTasksManager(fileName);
+    static FileBackedTaskManager loadFromFile(String fileName){
+        FileBackedTaskManager manager = new FileBackedTaskManager(fileName);
         try {
             List <String> lines = Files.readAllLines(Paths.get(fileName));
             boolean historyStarted = false;
@@ -125,12 +126,9 @@ public class FileBackedTasksManager extends InMemoryTaskManager implements TaskM
                     String [] historyList = line.split(",");
                     for (String id: historyList) {
                         int taskId = Integer.parseInt(id);
-                        System.out.println("История task id : "+ taskId);
                         Task task = manager.getTaskById(taskId);
                         if (task == null) task = manager.getEpicById(taskId);
                         if (task == null) task = manager.getSubTaskById(taskId);
-
-
                     }
                 }
 
@@ -141,9 +139,114 @@ public class FileBackedTasksManager extends InMemoryTaskManager implements TaskM
         return manager;
     }
 
+    @Override
+    public int createNewTask(Task task) {
+        int taskId = super.createNewTask(task);
+        save();
+        return taskId;
+    }
+
+    @Override
+    public int createNewEpic(Epic epic) {
+        int epicId = super.createNewEpic(epic);
+        save();
+        return epicId;
+    }
+
+    @Override
+    public int createNewSubTask(Subtask subTask) {
+        int subTaskId = super.createNewSubTask(subTask);
+        save();
+        return subTaskId;
+    }
+
+    @Override
+    public void updateTask(int id, Task task) {
+        super.updateTask(id, task);
+        save();
+    }
+
+    @Override
+    public void updateEpic(int id, Epic epic) {
+        super.updateEpic(id, epic);
+        save();
+    }
+
+    @Override
+    public void updateSubTask(int id, Subtask subTask) {
+        super.updateSubTask(id, subTask);
+        save();
+    }
+
+    @Override
+    public void updateEpicStatus(int id) {
+        super.updateEpicStatus(id);
+        save();
+    }
+
+    @Override
+    public void removeTaskById(int id) {
+        super.removeTaskById(id);
+        save();
+    }
+
+    @Override
+    public void removeEpicById(int id) {
+        super.removeEpicById(id);
+        save();
+    }
+
+    @Override
+    public void removeSubTaskById(int id) {
+        super.removeSubTaskById(id);
+        save();
+    }
+
+    @Override
+    public void removeAllTasks() {
+        super.removeAllTasks();
+        save();
+    }
+
+    @Override
+    public void removeAllEpics() {
+        super.removeAllEpics();
+        save();
+    }
+
+    @Override
+    public void removeAllSubTasks() {
+        super.removeAllSubTasks();
+        save();
+    }
+
+    public FileBackedTaskManager(HistoryManager historyManager) {
+        super(historyManager);
+    }
+
+    @Override
+    public Task getTaskById(int id) {
+        Task task =  super.getTaskById(id);
+        save();
+        return task;
+    }
+
+    @Override
+    public Epic getEpicById(int id) {
+        Epic epic =  super.getEpicById(id);
+        save();
+        return epic;
+    }
+
+    @Override
+    public Subtask getSubTaskById(int id) {
+        Subtask subtask =  super.getSubTaskById(id);
+        save();
+        return subtask;
+    }
 
     public static void main(String[] args) {
-        FileBackedTasksManager taskManager = (FileBackedTasksManager) Managers.getDefault();
+        FileBackedTaskManager taskManager = (FileBackedTaskManager) Managers.getDefault();
 
         taskManager.createNewTask(new Task("first", "the first task of this manager", Status.NEW));
         taskManager.createNewTask(new Task("second", "the second task of this manager", Status.NEW));
@@ -188,11 +291,11 @@ public class FileBackedTasksManager extends InMemoryTaskManager implements TaskM
             System.out.println(task.id+ " : " +task.name);
         }
 
-        taskManager.save();
+//        taskManager.save();
 
         System.out.println("Загруженные задачи!");
-        FileBackedTasksManager loadedManager = FileBackedTasksManager.loadFromFile("data.csv");
-        System.out.println("Загруженная история : " + FileBackedTasksManager.toString(loadedManager.historyManager));
+        FileBackedTaskManager loadedManager = FileBackedTaskManager.loadFromFile("data.csv");
+        System.out.println("Загруженная история : " + FileBackedTaskManager.toString(loadedManager.historyManager));
     }
 
 

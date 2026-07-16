@@ -1,12 +1,23 @@
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.time.Duration;
+import java.util.TreeSet;
 
 public class InMemoryTaskManager implements TaskManager{
    HashMap<Integer, Task> tasks = new HashMap<>();
    HashMap <Integer, Epic> epics = new HashMap<>();
    HashMap <Integer, Subtask> subTasks = new HashMap<>();
 
+   TreeSet<Task> sortedTasks= new TreeSet<>((t1, t2)-> {
+       int timeCompare = t1.startTime.compareTo(t2.startTime);
+       if (timeCompare != 0) {
+           return timeCompare;
+       }
+       // Если время совпадает, сравниваем по ID (предполагается, что у Task есть метод getId())
+       return Integer.compare(t1.getId(), t2.getId());
+   });
     int taskCount;
 //    int epicCount;
 //    int subTasksCount;
@@ -31,29 +42,45 @@ public class InMemoryTaskManager implements TaskManager{
         return new ArrayList <>(subTasks.values());
     }
 
+    public ArrayList<Task> getPrioritizedTasks(){
+        sortedTasks.clear();
+        sortedTasks.addAll(tasks.values());
+        sortedTasks.addAll(subTasks.values());
+
+        return new ArrayList <>(sortedTasks);
+    }
+
     @Override
-    public void createNewTask(Task task){
+    public int createNewTask(Task task){
         this.taskCount++;
         task.setId(this.taskCount);
         this.tasks.put(this.taskCount, task);
+        return task.getId();
     }
     @Override
-    public void createNewEpic(Epic epic){
+    public int createNewEpic(Epic epic){
         this.taskCount++;
         epic.setId(this.taskCount);
         this.epics.put(this.taskCount, epic);
-
+        return epic.getId();
     }
     @Override
-    public void createNewSubTask(Subtask subTask){
+    public int createNewSubTask(Subtask subTask){
         this.taskCount++;
         subTask.setId(this.taskCount);
         System.out.println("subtask id: " + subTask.getId());
         System.out.println("subtask epic id : " + subTask.epicId);
-        this.epics.get(subTask.epicId).addSubtask(subTask.getId());
-        this.subTasks.put(subTask.getId(), subTask);
-        this.updateEpicStatus(subTask.epicId);
+        if (this.epics.containsKey(subTask.epicId)){
+            this.epics.get(subTask.epicId).addSubtask(subTask.getId());
+            this.subTasks.put(subTask.getId(), subTask);
+            this.updateEpicStatus(subTask.epicId);
+            return subTask.getId();
+        }else {
+            throw new IllegalArgumentException();
+        }
+
     }
+
     @Override
     public void updateTask(int id, Task task){
         this.tasks.put(task.getId(), task);
@@ -64,8 +91,13 @@ public class InMemoryTaskManager implements TaskManager{
     }
     @Override
     public void updateSubTask(int id, Subtask subTask){
-        this.subTasks.put(subTask.getId(), subTask);
-        this.updateEpicStatus(subTask.epicId);
+        if (subTasks.containsKey(id)){
+            this.subTasks.put(subTask.getId(), subTask);
+            this.updateEpicStatus(subTask.epicId);
+        }else{
+            throw new IllegalArgumentException();
+        }
+
     }
 
     @Override
@@ -73,25 +105,51 @@ public class InMemoryTaskManager implements TaskManager{
         int newCount = 0;
         int doneCount = 0;
 
-        for (int subId : this.epics.get(id).epicSubtasks){
-            if (this.subTasks.get(subId).getStatus()==Status.NEW){
+        LocalDateTime earliestStart = null;
+        LocalDateTime latestEnd = null;
+        Epic epic = this.epics.get(id);
+        int totalSubtasks = epic.epicSubtasks.size();
+        for (int subId : epic.epicSubtasks){
+            Subtask subtask = this.subTasks.get(subId);
+
+            if (subtask.getStatus()==Status.NEW){
                 newCount++;
             }
-            if (this.subTasks.get(subId).getStatus()==Status.DONE){
+            if (subtask.getStatus()==Status.DONE){
                 doneCount++;
             }
 
-        }
-        this.epics.get(id).status = Status.IN_PROGRESS;
+            if (earliestStart == null || subtask.startTime == null){
+                continue;
+            }
 
-        if (this.epics.get(id).epicSubtasks.size() == newCount){
-            this.epics.get(id).status= Status.NEW;
+            if (earliestStart== null || subtask.startTime.isBefore(earliestStart)){
+                earliestStart = subtask.startTime;
+
+            }
+            if (latestEnd == null || subtask.getEndTime().isAfter(latestEnd)){
+                latestEnd = subtask.getEndTime();
+            }
         }
 
-        if (this.epics.get(id).epicSubtasks.size() == doneCount){
-            this.epics.get(id).status= Status.DONE;
+
+
+        if (totalSubtasks>0 && epic.epicSubtasks.size() == newCount){
+            epic.status= Status.NEW;
+        }else if (totalSubtasks>0 && epic.epicSubtasks.size() == doneCount){
+            epic.status= Status.DONE;
+        }else
+            epic.status = Status.IN_PROGRESS;
+
+        if (earliestStart != null){
+            epic.startTime = earliestStart;
+            if(latestEnd !=null){
+                epic.endTime = latestEnd;
+                epic.setDuration(Duration.between(earliestStart, latestEnd));
+            }
         }
     }
+
     @Override
     public Task getTaskById(int id){
         Task task = this.tasks.get(id);

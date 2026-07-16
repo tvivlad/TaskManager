@@ -43,7 +43,14 @@ public class InMemoryHistoryManager implements HistoryManager {
             linkLast(task);
             size ++;
         }
+    }
 
+    @Override
+    public void remove(int id){
+        if (historyIndexes.containsKey(id)){
+            removeNode(historyIndexes.get(id));
+            historyIndexes.remove(id);
+        }
     }
 
     private void linkLast (Task task){
@@ -56,22 +63,23 @@ public class InMemoryHistoryManager implements HistoryManager {
             oldTail.next = newNode;
         }
         historyIndexes.put(task.getId(), newNode);
+
     }
 
     private void removeNode(Node<Task> nodeToRemove){
         if (nodeToRemove.prev != null){
             nodeToRemove.prev.next = nodeToRemove.next;
-        }else {// если предыдущего элемента нет, то это голова
+        }else { // если предыдущего элемента нет, то это голова
             head = nodeToRemove.next;
         }
 
         if (nodeToRemove.next!= null){
             nodeToRemove.next.prev = nodeToRemove.prev;
+
         }else {// если следующего узла нет, то это хвост
             tail = nodeToRemove.prev;
         }
 
-        nodeToRemove.next.prev = nodeToRemove.prev;
     }
 
 
@@ -83,7 +91,9 @@ public class InMemoryHistoryManager implements HistoryManager {
             tasks.add(node.task);
             node = node.next;
         }
-        tasks.add(node.task);
+        if(node!= null){
+            tasks.add(node.task);
+        }
         return tasks;
     }
 
@@ -91,7 +101,5 @@ public class InMemoryHistoryManager implements HistoryManager {
     public List<Task> getHistory() {
         return this.getTasks();
     }
-
-
 
 }

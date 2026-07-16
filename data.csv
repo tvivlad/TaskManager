@@ -2,16 +2,9 @@
 2,TASK,second,NEW,the second task of this manager,
 3,TASK,third,NEW,the third task of this manager,
 4,TASK,four,NEW,the fourth task of this manager,
-12,TASK,twelve,NEW,the twelve task of this manager,
-13,TASK,thirteen,NEW,the thirteen task of this manager,
-14,TASK,fourteen,NEW,the third task of this manager,
 5,EPIC,first Epic,NEW,the first epic of this manager,
 6,EPIC,second Epic,NEW,the second epic of this manager,
 7,EPIC,third Epic,NEW,the third epic of this manager,
-0,SUBTASK,second subtask,DONE,second subtask description for first epic!,5
 8,SUBTASK,first subtask,NEW,first subtask description for first epic!,5
 9,SUBTASK,second subtask,NEW,second subtask description for first epic!,5
-10,SUBTASK,first task for second,NEW,second subtask description for second epic!,6
-11,SUBTASK,second subtask for second,NEW,second subtask description for second epic!,6
 
-1,3,5,8,9,10,11,12,13,14

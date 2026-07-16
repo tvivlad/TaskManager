@@ -12,16 +12,16 @@ public interface TaskManager {
     public ArrayList<Subtask> getAllSubTasks();
 
 
-    public void createNewTask(Task task);
-    public void createNewEpic(Epic epic);
+    public int createNewTask(Task task);
+    public int createNewEpic(Epic epic);
 
-    public void createNewSubTask(Subtask subTask);
+    public int createNewSubTask(Subtask subTask);
 
     public void updateTask(int id, Task task);
     public void updateEpic(int id, Epic epic);
     public void updateSubTask(int id, Subtask subTask);
 
-
+    public ArrayList<Task> getPrioritizedTasks();
     public void updateEpicStatus(int id);
 
     public Task getTaskById(int id);

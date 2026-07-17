@@ -2,6 +2,8 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,26 +23,34 @@ public class FileBackedTaskManager extends InMemoryTaskManager implements TaskMa
             taskType = TaskTypes.SUBTASK;
             epicId = Integer.toString(((Subtask) task).epicId);
         }
-        return task.getId()+","+taskType.name()+","+task.name+","+task.getStatus()+","+task.getDescription()+","+epicId;
+        return task.getId()+","+taskType.name()+","+task.name+","+task.getStatus()+","+task.getDescription()+","+task.duration+","+task.startTime+","+epicId;
     }
     public Task fromString(String value){
         String [] values = value.split(",");
         TaskTypes taskType = TaskTypes.valueOf(values[1]);
         Task task ;
+        Duration _duration = null;
+        LocalDateTime _startTime = null;
+
+        if (!values[5].isEmpty()&&!values[5].equals("null")){
+            _duration = Duration.parse(values[5]);
+        }
+
+        if (!values[6].isEmpty()&&!values[6].equals("null")){
+            _startTime=LocalDateTime.parse(values[6]);
+        }
 
         if (taskType == TaskTypes.TASK) {
-            task = new Task(values[2],values[4],Status.valueOf(values[3]));
-            task.setId(Integer.parseInt(values[0]));
+            task = new Task(Integer.parseInt(values[0]), values[2],values[4],Status.valueOf(values[3]), _duration, _startTime);
             return task;
         }
         else if (taskType == TaskTypes.EPIC) {
-            task = new Epic(values[2],values[4],Status.valueOf(values[3]));
+            task = new Epic(Integer.parseInt(values[0]), values[2],values[4],Status.valueOf(values[3]));
             task.setId(Integer.parseInt(values[0]));
             return task;
         }
         else if (taskType == TaskTypes.SUBTASK) {
-            task = new Subtask(values[2],values[4],Status.valueOf(values[3]),Integer.parseInt(values[5]));
-            task.setId(Integer.parseInt(values[0]));
+            task = new Subtask(Integer.parseInt(values[0]), values[2],values[4],Status.valueOf(values[3]), _duration, _startTime,Integer.parseInt(values[7]));
             return task;
         }else{
             throw new IllegalArgumentException("Неизвестный тип задачи:" + taskType);
@@ -263,10 +273,10 @@ public class FileBackedTaskManager extends InMemoryTaskManager implements TaskMa
         taskManager.createNewTask(new Task("thirteen", "the thirteen task of this manager", Status.NEW));
         taskManager.createNewTask(new Task("fourteen", "the third task of this manager", Status.NEW));
 
-        taskManager.updateSubTask(1, new Subtask("first subtask", "first subtask description for first epic!",Status.IN_PROGRESS, 5));
-        taskManager.updateSubTask(1, new Subtask("first subtask", "first subtask description for first epic!",Status.NEW, 5));
-        taskManager.updateSubTask(1, new Subtask("first subtask", "first subtask description for first epic!",Status.DONE, 5));
-        taskManager.updateSubTask(2, new Subtask("second subtask", "second subtask description for first epic!",Status.DONE, 5));
+        taskManager.updateSubTask(8, new Subtask("first subtask", "first subtask description for first epic!",Status.IN_PROGRESS, 5));
+        taskManager.updateSubTask(8, new Subtask("first subtask", "first subtask description for first epic!",Status.NEW, 5));
+        taskManager.updateSubTask(8, new Subtask("first subtask", "first subtask description for first epic!",Status.DONE, 5));
+        taskManager.updateSubTask(9, new Subtask("second subtask", "second subtask description for first epic!",Status.DONE, 5));
 
         taskManager.getTaskById(1);
         taskManager.getEpicById(5);
@@ -302,4 +312,3 @@ public class FileBackedTaskManager extends InMemoryTaskManager implements TaskMa
 
 }
 
-//Non-static method 'fromString(java.lang.String)' cannot be referenced from a static context

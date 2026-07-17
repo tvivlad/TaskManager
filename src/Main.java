@@ -98,7 +98,7 @@ public class Main {
 
         ArrayList<Task> sortedTasks = taskManager.getPrioritizedTasks();
         for (Task task : sortedTasks){
-            System.out.println(task.getId()+" - "+" time: "+task.startTime+ " - " + task.getEndTime()+ " :: "+task.getName()+" : "+task.getDescription());
+            System.out.println(task.getId()+" - "+" time: "+task.startTime+ " - " + task.getEndTime()+" duration: "+ task.duration+ " :: "+task.getName()+" : "+task.getDescription());
         }
     }
 }

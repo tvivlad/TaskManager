@@ -1,23 +1,28 @@
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.util.*;
 import java.time.Duration;
-import java.util.TreeSet;
 
 public class InMemoryTaskManager implements TaskManager{
    HashMap<Integer, Task> tasks = new HashMap<>();
    HashMap <Integer, Epic> epics = new HashMap<>();
    HashMap <Integer, Subtask> subTasks = new HashMap<>();
+// Сортировка без учета Nulls написанная с помощью лямбда выражений
+//   TreeSet<Task> sortedTasks= new TreeSet<>((t1, t2)-> {
+//       int timeCompare = t1.startTime.compareTo(t2.startTime);
+//       if (timeCompare != 0) {
+//           return timeCompare;
+//       }
+//       // Если время совпадает, сравниваем по ID (предполагается, что у Task есть метод getId())
+//       return Integer.compare(t1.getId(), t2.getId());
+//   });
 
-   TreeSet<Task> sortedTasks= new TreeSet<>((t1, t2)-> {
-       int timeCompare = t1.startTime.compareTo(t2.startTime);
-       if (timeCompare != 0) {
-           return timeCompare;
-       }
-       // Если время совпадает, сравниваем по ID (предполагается, что у Task есть метод getId())
-       return Integer.compare(t1.getId(), t2.getId());
-   });
+    // Сортировка с помощью цепочки вызовов fluentAPI интерфейса Comparator
+
+    Comparator<Task> comparator = Comparator
+            .comparing((Task t) -> t.startTime, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparingInt(Task::getId);
+
+    TreeSet<Task> sortedTasks= new TreeSet<>(comparatorgit );
     int taskCount;
 //    int epicCount;
 //    int subTasksCount;
